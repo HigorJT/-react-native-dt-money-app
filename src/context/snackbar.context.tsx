@@ -15,9 +15,7 @@ export type SnackbarContextType = {
 
 const SnackbarContext = createContext({} as SnackbarContextType)
 
-export const SnackbarContextProvider: FC<PropsWithChildren> = ({
-    children,
-}) => {
+export const SnackbarContextProvider: FC<PropsWithChildren> = ({ children }) => {
     const [message, setMessage] = useState<string | null>(null)
     const [type, setType] = useState<SnackbarMessageType | null>(null)
 

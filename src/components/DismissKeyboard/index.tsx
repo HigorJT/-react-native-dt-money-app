@@ -1,10 +1,5 @@
 import { FC, PropsWithChildren } from 'react'
-import {
-    Keyboard,
-    KeyboardAvoidingView,
-    ScrollView,
-    TouchableWithoutFeedback,
-} from 'react-native'
+import { Keyboard, KeyboardAvoidingView, ScrollView, TouchableWithoutFeedback } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 export const DismissKeyboardView: FC<PropsWithChildren> = ({ children }) => {

@@ -3,13 +3,7 @@ import { MaterialIcons } from '@expo/vector-icons'
 import clsx from 'clsx'
 import { useRef, useState } from 'react'
 import { Control, Controller, FieldValues, Path } from 'react-hook-form'
-import {
-    Text,
-    TextInput,
-    TextInputProps,
-    TouchableOpacity,
-    View,
-} from 'react-native'
+import { Text, TextInput, TextInputProps, TouchableOpacity, View, } from 'react-native'
 import { ErrorMessage } from '../ErrorMessage'
 
 interface AppInputParams<T extends FieldValues> extends TextInputProps {

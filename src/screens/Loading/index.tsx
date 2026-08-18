@@ -17,10 +17,10 @@ export const Loading: FC<Props> = ({ setLoading }) => {
                 const user = await restoreUserSession()
 
                 if (!user) {
-                    await handleLogout()
+                    handleLogout()
                 }
             } catch (error) {
-                await handleLogout()
+                handleLogout()
             } finally {
                 setLoading(false)
             }
@@ -32,7 +32,7 @@ export const Loading: FC<Props> = ({ setLoading }) => {
             <>
                 <Image
                     className="h-[48px] w-[255px]"
-                    source={require('@/assets/Logo.png')}
+                    source={require('@/assets/logo.png')}
                 />
                 <ActivityIndicator color={colors.white} className="mt-20" />
             </>
