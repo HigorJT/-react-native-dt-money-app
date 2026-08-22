@@ -1,10 +1,16 @@
-import { createContext, FC, PropsWithChildren, useContext, useState } from 'react'
+import {
+    createContext,
+    FC,
+    PropsWithChildren,
+    useContext,
+    useState,
+} from 'react'
 
 export type SnackbarMessageType = 'ERROR' | 'SUCCESS'
 
 interface NotifyMessageParams {
     message: string | null
-    type: SnackbarMessageType
+    messageType: SnackbarMessageType
 }
 
 export type SnackbarContextType = {
@@ -15,13 +21,15 @@ export type SnackbarContextType = {
 
 const SnackbarContext = createContext({} as SnackbarContextType)
 
-export const SnackbarContextProvider: FC<PropsWithChildren> = ({ children }) => {
+export const SnackbarContextProvider: FC<PropsWithChildren> = ({
+    children,
+}) => {
     const [message, setMessage] = useState<string | null>(null)
     const [type, setType] = useState<SnackbarMessageType | null>(null)
 
-    const notify = ({ message, type }: NotifyMessageParams) => {
+    const notify = ({ message, messageType }: NotifyMessageParams) => {
         setMessage(message)
-        setType(type)
+        setType(messageType)
         setTimeout(() => {
             setMessage(null)
             setType(null)

@@ -1,4 +1,12 @@
-import { createContext, FC, PropsWithChildren, useCallback, useContext, useRef, useState } from 'react'
+import {
+    createContext,
+    FC,
+    PropsWithChildren,
+    useCallback,
+    useContext,
+    useRef,
+    useState,
+} from 'react'
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet'
 import { TouchableWithoutFeedback, View } from 'react-native'
 import { colors } from '@/shared/colors'

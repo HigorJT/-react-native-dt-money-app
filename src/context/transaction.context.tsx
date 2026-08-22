@@ -11,14 +11,36 @@ import * as transactionService from '@/shared/services/dt-money/transaction.serv
 import { CreateTransactionInterface } from '@/shared/interfaces/https/create-transaction-request'
 import { Transaction } from '@/shared/interfaces/transaction'
 import { TotalTransactions } from '@/shared/interfaces/https/total-transaction'
+import { UpdateTransactionInterface } from '@/shared/interfaces/https/update-transaction-request'
+import { Pagination } from '@/shared/interfaces/https/get-transactions-request'
+
+interface FetchTransactionParams {
+    page: number
+}
+
+interface Loadings {
+    initial: boolean
+    refresh: boolean
+    loadMore: boolean
+}
+
+interface HandleLoadingParams {
+    key: keyof Loadings
+    value: boolean
+}
 
 export type TransactionContextType = {
     fetchCategories: () => Promise<void>
     categories: TransactionCategory[]
     createTransaction: (transaction: CreateTransactionInterface) => Promise<void>
-    fetchTransactions: () => Promise<void>
+    updateTransaction: (transaction: UpdateTransactionInterface) => Promise<void>
+    fetchTransactions: (params: FetchTransactionParams) => Promise<void>
     totalTransactions: TotalTransactions
     transactions: Transaction[]
+    refreshTransactions: () => void
+    loadMoreTransactions: () => Promise<void>
+    loadings: Loadings
+    handleLoadings: (params: HandleLoadingParams) => void
 }
 
 export const TransactionContext = createContext({} as TransactionContextType)
@@ -28,6 +50,11 @@ export const TransactionContextProvider: FC<PropsWithChildren> = ({
 }) => {
     const [categories, setCategories] = useState<TransactionCategory[]>([])
     const [transactions, setTransactions] = useState<Transaction[]>([])
+    const [loadings, setLoadings] = useState({
+        initial: false,
+        refresh: false,
+        loadMore: false,
+    })
     const [totalTransactions, setTotalTransactions] = useState<TotalTransactions>(
         {
             expense: 0,
@@ -35,6 +62,32 @@ export const TransactionContextProvider: FC<PropsWithChildren> = ({
             total: 0,
         },
     )
+
+    const [pagination, setPagination] = useState<Pagination>({
+        page: 1,
+        perPage: 15,
+        totalRows: 0,
+        totalPages: 0,
+    })
+
+    const handleLoadings = ({ key, value }: HandleLoadingParams) =>
+        setLoadings((prevValue) => ({ ...prevValue, [key]: value }))
+
+    const refreshTransactions = useCallback(async () => {
+        const { page, perPage } = pagination
+        const transactionsResponse = await transactionService.getTransactions({
+            page: 1,
+            perPage: page * perPage,
+        })
+        setTransactions(transactionsResponse.data)
+        setTotalTransactions(transactionsResponse.totalTransactions)
+        setPagination({
+            ...pagination,
+            page,
+            totalPages: transactionsResponse.totalPages,
+            totalRows: transactionsResponse.totalRows,
+        })
+    }, [pagination])
 
     const fetchCategories = async () => {
         const categoriesResponse =
@@ -44,16 +97,44 @@ export const TransactionContextProvider: FC<PropsWithChildren> = ({
 
     const createTransaction = async (transaction: CreateTransactionInterface) => {
         await transactionService.createTransaction(transaction)
+        await refreshTransactions()
     }
 
-    const fetchTransactions = useCallback(async () => {
-        const transactionsResponse = await transactionService.getTransactions({
-            page: 1,
-            perPage: 10,
-        })
-        setTransactions(transactionsResponse.data)
-        setTotalTransactions(transactionsResponse.totalTransactions)
-    }, [])
+    const updateTransaction = async (transaction: UpdateTransactionInterface) => {
+        await transactionService.updateTransaction(transaction)
+        await refreshTransactions()
+    }
+
+    const fetchTransactions = useCallback(
+        async ({ page = 1 }: FetchTransactionParams) => {
+            const transactionsResponse = await transactionService.getTransactions({
+                page,
+                perPage: pagination.perPage,
+            })
+
+            if (page === 1) {
+                setTransactions(transactionsResponse.data)
+            } else {
+                setTransactions((prevState) => [
+                    ...prevState,
+                    ...transactionsResponse.data,
+                ])
+            }
+            setTotalTransactions(transactionsResponse.totalTransactions)
+            setPagination({
+                ...pagination,
+                page,
+                totalRows: transactionsResponse.totalRows,
+                totalPages: transactionsResponse.totalPages,
+            })
+        },
+        [pagination],
+    )
+
+    const loadMoreTransactions = useCallback(async () => {
+        if (loadings.loadMore || pagination.page >= pagination.totalPages) return
+        fetchTransactions({ page: pagination.page + 1 })
+    }, [loadings.loadMore, pagination])
 
     return (
         <TransactionContext.Provider
@@ -64,6 +145,11 @@ export const TransactionContextProvider: FC<PropsWithChildren> = ({
                 fetchTransactions,
                 totalTransactions,
                 transactions,
+                updateTransaction,
+                refreshTransactions,
+                loadMoreTransactions,
+                handleLoadings,
+                loadings,
             }}
         >
             {children}
