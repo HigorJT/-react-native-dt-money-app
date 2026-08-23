@@ -11,7 +11,7 @@ import { transactionSchema } from './schema'
 import * as Yup from 'yup'
 import { AppButton } from '../AppButton'
 import { ErrorMessage } from '../ErrorMessage'
-import { useTransactionContext } from '@/context/transaction.context'
+import { useTransactionContext } from '@/context/transactions.context'
 import { useErrorHandler } from '@/shared/hooks/useErrorHandler'
 
 type ValidationErrorsTypes = Record<keyof CreateTransactionInterface, string>

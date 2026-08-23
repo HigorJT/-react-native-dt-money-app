@@ -13,7 +13,7 @@ import CurrencyInput from 'react-native-currency-input'
 
 import * as Yup from 'yup'
 
-import { useTransactionContext } from '@/context/transaction.context'
+import { useTransactionContext } from '@/context/transactions.context'
 import { useErrorHandler } from '@/shared/hooks/useErrorHandler'
 import { AppButton } from '@/components/AppButton'
 import { ErrorMessage } from '@/components/ErrorMessage'

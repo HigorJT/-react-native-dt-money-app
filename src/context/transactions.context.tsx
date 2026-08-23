@@ -5,14 +5,25 @@ import {
     PropsWithChildren,
     useCallback,
     useContext,
+    useMemo,
     useState,
 } from 'react'
 import * as transactionService from '@/shared/services/dt-money/transaction.service'
 import { CreateTransactionInterface } from '@/shared/interfaces/https/create-transaction-request'
 import { Transaction } from '@/shared/interfaces/transaction'
-import { TotalTransactions } from '@/shared/interfaces/https/total-transaction'
+import { TotalTransactions } from '@/shared/interfaces/https/total-transactions'
 import { UpdateTransactionInterface } from '@/shared/interfaces/https/update-transaction-request'
-import { Pagination } from '@/shared/interfaces/https/get-transactions-request'
+import {
+    Filters,
+    Pagination,
+} from '@/shared/interfaces/https/get-transactions-request'
+
+const filtersInitialValues = {
+    categoryIds: {},
+    typeId: undefined,
+    from: undefined,
+    to: undefined,
+}
 
 interface FetchTransactionParams {
     page: number
@@ -29,6 +40,11 @@ interface HandleLoadingParams {
     value: boolean
 }
 
+interface HandleFiltersParams {
+    key: keyof Filters
+    value: Date | boolean | number
+}
+
 export type TransactionContextType = {
     fetchCategories: () => Promise<void>
     categories: TransactionCategory[]
@@ -41,6 +57,13 @@ export type TransactionContextType = {
     loadMoreTransactions: () => Promise<void>
     loadings: Loadings
     handleLoadings: (params: HandleLoadingParams) => void
+    pagination: Pagination
+    setSearchText: (text: string) => void
+    searchText: string
+    filters: Filters
+    handleFilters: (params: HandleFiltersParams) => void
+    handleCategoryFilter: (categoryId: number) => void
+    resetFilter: () => void
 }
 
 export const TransactionContext = createContext({} as TransactionContextType)
@@ -50,6 +73,9 @@ export const TransactionContextProvider: FC<PropsWithChildren> = ({
 }) => {
     const [categories, setCategories] = useState<TransactionCategory[]>([])
     const [transactions, setTransactions] = useState<Transaction[]>([])
+    const [searchText, setSearchText] = useState('')
+    const [filters, setFilters] = useState<Filters>(filtersInitialValues)
+
     const [loadings, setLoadings] = useState({
         initial: false,
         refresh: false,
@@ -70,6 +96,14 @@ export const TransactionContextProvider: FC<PropsWithChildren> = ({
         totalPages: 0,
     })
 
+    const categoryIds = useMemo(
+        () =>
+            Object.entries(filters.categoryIds)
+                .filter(([key, value]) => value)
+                .map(([key]) => Number(key)),
+        [filters.categoryIds],
+    )
+
     const handleLoadings = ({ key, value }: HandleLoadingParams) =>
         setLoadings((prevValue) => ({ ...prevValue, [key]: value }))
 
@@ -78,6 +112,8 @@ export const TransactionContextProvider: FC<PropsWithChildren> = ({
         const transactionsResponse = await transactionService.getTransactions({
             page: 1,
             perPage: page * perPage,
+            ...filters,
+            categoryIds,
         })
         setTransactions(transactionsResponse.data)
         setTotalTransactions(transactionsResponse.totalTransactions)
@@ -110,6 +146,9 @@ export const TransactionContextProvider: FC<PropsWithChildren> = ({
             const transactionsResponse = await transactionService.getTransactions({
                 page,
                 perPage: pagination.perPage,
+                searchText,
+                ...filters,
+                categoryIds,
             })
 
             if (page === 1) {
@@ -128,13 +167,47 @@ export const TransactionContextProvider: FC<PropsWithChildren> = ({
                 totalPages: transactionsResponse.totalPages,
             })
         },
-        [pagination],
+        [pagination, searchText, filters, categoryIds],
     )
 
     const loadMoreTransactions = useCallback(async () => {
         if (loadings.loadMore || pagination.page >= pagination.totalPages) return
         fetchTransactions({ page: pagination.page + 1 })
     }, [loadings.loadMore, pagination])
+
+    const handleFilters = ({ key, value }: HandleFiltersParams) => {
+        setFilters((prev) => ({ ...prev, [key]: value }))
+    }
+
+    const handleCategoryFilter = (categoryId: number) => {
+        setFilters((prevValue) => ({
+            ...prevValue,
+            categoryIds: {
+                ...prevValue.categoryIds,
+                [categoryId]: !prevValue.categoryIds?.[categoryId],
+            },
+        }))
+    }
+
+    const resetFilter = async () => {
+        setFilters(filtersInitialValues)
+        setSearchText('')
+
+        const transactionsResponse = await transactionService.getTransactions({
+            page: 1,
+            perPage: pagination.perPage,
+            searchText: '',
+            categoryIds: [],
+        })
+
+        setTransactions(transactionsResponse.data)
+        setTotalTransactions(transactionsResponse.totalTransactions)
+        setPagination({
+            ...pagination,
+            page: 1,
+            totalRows: transactionsResponse.totalRows,
+        })
+    }
 
     return (
         <TransactionContext.Provider
@@ -150,6 +223,13 @@ export const TransactionContextProvider: FC<PropsWithChildren> = ({
                 loadMoreTransactions,
                 handleLoadings,
                 loadings,
+                pagination,
+                setSearchText,
+                searchText,
+                filters,
+                handleFilters,
+                handleCategoryFilter,
+                resetFilter,
             }}
         >
             {children}
